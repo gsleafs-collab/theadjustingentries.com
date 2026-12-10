@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://theadjustingentries.com/sitemap.xml
