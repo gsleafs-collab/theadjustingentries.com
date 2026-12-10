@@ -65,7 +65,7 @@
       </a>
     </div>
 
-    <form class="form" id="contact-form">
+    <form class="form" id="contact-form" style="position:relative" novalidate>
       <div class="field">
         <label for="cname">Name</label>
         <input id="cname" type="text" placeholder="Your name" required>
@@ -78,8 +78,9 @@
         <label for="cmsg">Message</label>
         <textarea id="cmsg" placeholder="What's on your mind?" required></textarea>
       </div>
+      <input type="text" name="_honey" id="choney" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <button class="btn btn-primary" type="submit">Send message</button>
-      <p id="cnote" style="font-size:13px;color:var(--muted);margin-top:12px">This opens your email app with the message ready to send.</p>
+      <p id="cnote" role="status" aria-live="polite" style="font-size:14px;color:var(--muted);margin-top:12px">I usually reply within a couple of days.</p>
     </form>
   </div>
 </section>
@@ -119,15 +120,36 @@
 
 <script src="app.js"></script>
 <script>
-  document.getElementById('contact-form').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var name = encodeURIComponent(document.getElementById('cname').value || '');
-    var email = document.getElementById('cemail').value || '';
-    var msg = document.getElementById('cmsg').value || '';
-    var subject = encodeURIComponent('Message from ' + decodeURIComponent(name) + ' via The Adjusting Entries');
-    var body = encodeURIComponent(msg + '\n\nFrom: ' + decodeURIComponent(name) + ' (' + email + ')');
-    window.location.href = 'mailto:gurjotsmann@outlook.com?subject=' + subject + '&body=' + body;
-  });
+  /* Messages go by email through Web3Forms (web3forms.com), same setup as swishkabobs.com.
+     The access key is meant to be public: it can only send to the inbox it was made for. */
+  (function () {
+    var CONTACT_TO = 'https://api.web3forms.com/submit';
+    var EXTRA = { access_key: '8ba76d94-fc3e-4549-9d58-43db5a4c3180', subject: 'The Adjusting Entries website: new message', from_name: 'theadjustingentries.com', botcheck: '' };
+    var f = document.getElementById('contact-form'), note = document.getElementById('cnote');
+    function say(t, color) { note.textContent = t; note.style.color = color || 'var(--muted)'; }
+    f.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (document.getElementById('choney').value) return;
+      var name = document.getElementById('cname').value.trim();
+      var email = document.getElementById('cemail').value.trim();
+      var msg = document.getElementById('cmsg').value.trim();
+      if (!name || !msg) return say('Add your name and a message.', '#B42318');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return say("That email doesn't look right.", '#B42318');
+      var btn = f.querySelector('button'); btn.disabled = true; say('Sending...');
+      try {
+        var fd = new FormData();
+        var data = Object.assign({}, EXTRA, { name: name, email: email, replyto: email, message: msg, page: location.href });
+        Object.keys(data).forEach(function (k) { fd.append(k, data[k]); });
+        var r = await fetch(CONTACT_TO, { method: 'POST', headers: { Accept: 'application/json' }, body: fd });
+        var j = await r.json().catch(function () { return {}; });
+        if (!r.ok || j.success === false || j.success === 'false') throw new Error(j.message || r.status);
+        f.reset(); say("Thanks, your message is on its way. I'll get back to you soon.", '#067647');
+      } catch (err) {
+        say("That didn't send. Try again, or email gurjotsmann@outlook.com directly.", '#B42318');
+      }
+      btn.disabled = false;
+    });
+  })();
 </script>
 <!-- GoatCounter analytics -->
 <script data-goatcounter="https://theadjustingentries.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
