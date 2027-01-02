@@ -67,3 +67,11 @@
     apply();
   }
 })();
+
+/* Tally, the site guide. Loaded here so every page, including new articles, gets it. */
+(function () {
+  var s = document.createElement('script');
+  s.src = 'tally.js';
+  s.defer = true;
+  document.body.appendChild(s);
+})();
